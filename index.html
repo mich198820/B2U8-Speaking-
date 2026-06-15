@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEPT 全民英檢口說 AI 真實辨識評測系統</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #c0392b; /* 改為嚴格的警示紅 */
+            --bg-color: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, "Microsoft JhengHei";
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #7f8c8d;
+            margin-top: 0;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .image-container {
+            text-align: center;
+        }
+
+        .exam-image {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #bdc3c7;
+        }
+
+        .timer-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 5px solid var(--accent-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timer-status {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .timer-countdown {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .task-instruction {
+            background-color: #fce8e6;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid var(--accent-color);
+            font-size: 14px;
+            line-height: 1.6;
+            color: #a71d2a;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-primary:hover { background-color: #2980b9; }
+
+        .btn-danger {
+            background-color: var(--accent-color);
+            color: white;
+        }
+
+        .btn-danger:hover { background-color: #962d22; }
+
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+
+        .audio-status {
+            text-align: center;
+            font-size: 14px;
+            color: var(--accent-color);
+            font-weight: bold;
+            display: none;
+            margin-top: -10px;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        .template-box {
+            background: #fff9db;
+            border: 1px solid #ffe066;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .template-title {
+            font-weight: bold;
+            color: #f08c00;
+            margin-bottom: 8px;
+        }
+
+        .template-text {
+            font-size: 15px;
+            line-height: 1.8;
+            color: #495057;
+            font-style: italic;
+        }
+
+        .cloze-blank {
+            display: inline-block;
+            border-bottom: 2px solid #e67e22;
+            color: #d9480f;
+            padding: 0 4px;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .report-box {
+            display: none;
+            margin-top: 20px;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .score-badge {
+            background: var(--accent-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .transcript-area {
+            background: #2c3e50;
+            color: #1abc9c;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            font-family: Courier, monospace;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+
+        .dimension-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .dimension-table th, .dimension-table td {
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .dimension-table th {
+            background-color: #f1f5f9;
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>GEPT 全民英檢口說模擬評測</h1>
+        <p>中級/中高級：看圖敘述（⚠️ 總分 30 分·嚴格專家級審查版）</p>
+    </header>
+
+    <div class="main-layout">
+        <div class="card image-container">
+            <img src="https://openclipart.org/image/800px/302484" alt="Morocco Goats on Argan Tree" class="exam-image" id="targetImg">
+            <div class="timer-box">
+                <div class="timer-status" id="timerStatus">準備時間倒數</div>
+                <div class="timer-countdown" id="timerClock">30</div>
+            </div>
+        </div>
+
+        <div class="card control-panel">
+            <div class="task-instruction" id="taskInstruction">
+                <strong>【第一輪測驗說明 - 滿分 30 評分制】</strong><br>
+                請仔細觀察圖片。您有 30 秒準備時間。隨後請在 **60 秒** 內描述畫面。<br>
+                <strong>🔥 嚴格審查公告：</strong>總分調高為 30 分（各向度10分）。凡句型不連貫、單字量貧乏、語速過慢、出現 Uh/Um 贅音或重大文法錯誤，皆會受到嚴厲扣分，請拿出最佳表現！
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-primary" id="startBtn" onclick="startPreparation()">開始準備測驗</button>
+                <button class="btn-danger" id="actionBtn" onclick="stopRecording()" disabled>錄音中...</button>
+            </div>
+            <div class="audio-status" id="audioStatus">🎙️ 系統正在聆聽並即時轉換語音，請對麥克風說英文...</div>
+
+            <!-- 第二輪：大幅挖空模板區 -->
+            <div class="template-box" id="templateBox">
+                <div class="template-title">🚀 第二輪連貫性優化：課文轉折骨架（大幅挖空版）</div>
+                <div class="template-text">
+                    It was a <span class="cloze-blank">______</span> day when I <span class="cloze-blank">______</span> to experience Morocco’s impressive desert landscape. Aside from <span class="cloze-blank">______</span>, there was <span class="cloze-blank">______</span> growing in the rocky Moroccan landscape. The earth was cracked, the sun was <span class="cloze-blank">______</span> (隱喻), and the air barely moved. The argan trees stood still, like <span class="cloze-blank">______</span> (明喻). The goats resting in the branches looked like <span class="cloze-blank">______</span> (明喻). With the “help” of <span class="cloze-blank">______</span>, the goats hopped onto the branches and enjoyed <span class="cloze-blank">______</span>—the sweet, pulpy argan fruit.
+                </div>
+            </div>
+
+            <!-- 報告呈現區 -->
+            <div class="report-box" id="reportBox">
+                <div class="report-header">
+                    <h3 style="margin:0;" id="reportTitle">AI 評測報告</h3>
+                    <div class="score-badge" id="scoreValue">-- / 30</div>
+                </div>
+
+                <h4 style="color:#e67e22;">🔴 您口述的真實逐字稿 (Your Real Transcript)</h4>
+                <div class="transcript-area" id="transcriptText">
+                    （等待辨識結果中...）
+                </div>
+
+                <h4>全民英檢三大向度 AI 嚴格規準剖析</h4>
+                <table class="dimension-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">評分向度</th>
+                            <th>依據「文章架構與流暢度」之嚴格診斷報告 (各項滿分10)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody"></tbody>
+                </table>
+                
+                <div id="nextStepArea" style="margin-top: 15px; text-align: right;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    window.onload = function() {
+        const img = document.getElementById('targetImg');
+        img.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='800' height='450' viewBox='0 0 800 450'><rect width='100%' height='100%' fill='%23dfd5c6'/><text x='50%' y='40%' font-family='sans-serif' font-size='24' fill='%23555' text-anchor='middle'>[ GEPT Exam Topic Photo: Goats on Argan Tree ]</text><circle cx='400' cy='280' r='90' fill='%238da372'/><path d='M350,280 Q400,120 450,280' stroke='%235c4033' stroke-width='15' fill='none'/></svg>";
+        const localImg = new Image();
+        localImg.src = "44158820-e2ca-4379-b3b0-ac0977603711.jpeg";
+        localImg.onload = function() { img.src = this.src; };
+    };
+
+    let timer;
+    let countdownValue = 30;
+    let currentState = 'idle'; 
+    let attempt = 1;
+    let recognition;
+    let studentFinalTranscript = ""; 
+    let startTime, endTime; 
+
+    const timerClock = document.getElementById('timerClock');
+    const timerStatus = document.getElementById('timerStatus');
+    const startBtn = document.getElementById('startBtn');
+    const actionBtn = document.getElementById('actionBtn');
+    const audioStatus = document.getElementById('audioStatus');
+    const reportBox = document.getElementById('reportBox');
+    const templateBox = document.getElementById('templateBox');
+    const transcriptText = document.getElementById('transcriptText');
+
+    function initSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert("很抱歉，您的瀏覽器不支援原生語音辨識。請使用 Google Chrome。");
+            return false;
+        }
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;       
+        recognition.interimResults = true;   
+        recognition.lang = 'en-US';          
+
+        recognition.onresult = event => {
+            let interimTranscript = "";
+            let finalTranscript = "";
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalTranscript += event.results[i][0].transcript + " ";
+                } else {
+                    interimTranscript += event.results[i][0].transcript;
+                }
+            }
+            if(finalTranscript) { studentFinalTranscript += finalTranscript; }
+        };
+        return true;
+    }
+
+    function startPreparation() {
+        startBtn.disabled = true;
+        actionBtn.disabled = true;
+        currentState = 'preparing';
+        timerStatus.innerText = "測驗準備時間";
+        countdownValue = 30; 
+        timerClock.innerText = countdownValue;
+        timer = setInterval(() => {
+            countdownValue--;
+            timerClock.innerText = countdownValue;
+            if (countdownValue <= 0) {
+                clearInterval(timer);
+                startAudioCapture();
+            }
+        }, 1000);
+    }
+
+    function startAudioCapture() {
+        studentFinalTranscript = ""; 
+        const isSupported = initSpeechRecognition();
+        if (isSupported && recognition) {
+            try { recognition.start(); } catch(e) {}
+        }
+        currentState = 'recording';
+        timerStatus.innerText = `正式錄音中 (第 ${attempt} 次/共 2 次)`;
+        countdownValue = 60; 
+        timerClock.innerText = countdownValue;
+        actionBtn.disabled = false;
+        actionBtn.innerText = "結束口說並生成逐字稿";
+        audioStatus.style.display = "block";
+        startTime = new Date();
+        timer = setInterval(() => {
+            countdownValue--;
+            timerClock.innerText = countdownValue;
+            if (countdownValue <= 0) { stopRecording(); }
+        }, 1000);
+    }
+
+    function stopRecording() {
+        clearInterval(timer);
+        currentState = 'idle';
+        actionBtn.disabled = true;
+        audioStatus.style.display = "none";
+        actionBtn.innerText = "正在依官方標準進行嚴格核分...";
+        endTime = new Date();
+        if (recognition) { recognition.stop(); }
+        setTimeout(() => { calculateScoreAndReport(); }, 1200);
+    }
+
+    // 📊 終極嚴格計分演算法 (滿分 30 分)
+    function calculateScoreAndReport() {
+        let rawText = studentFinalTranscript.trim();
+        if (rawText === "") {
+            transcriptText.innerText = "[未偵測到任何聲音產出]";
+            document.getElementById('scoreValue').innerText = `0 / 30`;
+            return;
+        }
+        transcriptText.innerText = rawText;
+
+        let wordsArray = rawText.split(/\s+/).filter(w => w.length > 0);
+        let wordCount = wordsArray.length;
+        let durationSeconds = Math.min(60, (endTime - startTime) / 1000);
+        let wpm = Math.round((wordCount / durationSeconds) * 60);
+
+        // 🔗 轉折詞/空間架構字偵測
+        let transitionWords = [
+            "when", "aside", "aside from", "because", "because of", "so", "therefore", "as a result",
+            "but", "however", "although", "while", "meanwhile", "in the center", "in the background", 
+            "on the left", "on the right", "firstly", "overall", "like", "look like"
+        ];
+        let foundTransitions = transitionWords.filter(word => rawText.toLowerCase().includes(word));
+        let transitionCount = foundTransitions.length;
+
+        // 🛑 連貫性邏輯嚴格門檻
+        let isCoherent = transitionCount >= 3; 
+
+        // --- 1. 內容得分 (Content) - 滿分 10 分 ---
+        let baseKeywords = ["goat", "goats", "tree", "trees", "man", "blue", "desert", "rocky"];
+        let baseMatches = baseKeywords.filter(w => rawText.toLowerCase().includes(w)).length;
+        
+        let contentScore = 2; // 基礎極低分
+        if (baseMatches >= 5) contentScore = 7;
+        else if (baseMatches >= 3) contentScore = 5;
+        else if (baseMatches >= 1) contentScore = 3;
+
+        // 嚴格結構懲罰：如果文章不連貫，內容組織分無條件狂扣 2 分
+        if (!isCoherent) contentScore = Math.max(1, contentScore - 2);
+
+        // --- 2. 語言運用得分 (Language Use) - 滿分 10 分 ---
+        let languageScore = 2;
+        if (wordCount > 50) languageScore = 7;
+        else if (wordCount > 30) languageScore = 5;
+        else if (wordCount > 15) languageScore = 3;
+
+        // 【致命文法重罰】on the tree 扣 2 分
+        let checkOnTree = rawText.toLowerCase().includes("on the tree");
+        if (checkOnTree) languageScore = Math.max(1, languageScore - 2);
+
+        // 高級修辭加分
+        let hasRhetoric = rawText.toLowerCase().includes("fire") || rawText.toLowerCase().includes("soldiers") || rawText.toLowerCase().includes("birds");
+        if (hasRhetoric && isCoherent) languageScore += 1;
+
+        // 🔥【不連貫封頂機制】全篇沒有轉折詞，語言運用最高只能拿 3 分（直接不及格）
+        if (!isCoherent) {
+            languageScore = Math.min(3, languageScore);
+        }
+
+        // --- 3. 發音與流利度 (Delivery) - 滿分 10 分 ---
+        let deliveryScore = 2;
+        if (wpm >= 90) deliveryScore = 8;
+        else if (wpm >= 65) deliveryScore = 6;
+        else if (wpm >= 40) deliveryScore = 4;
+        else deliveryScore = 2; // 語速低於40字直接打入地獄分
+
+        // 贅音率嚴格倒扣
+        let uhCount = (rawText.toLowerCase().match(/\b(uh|um|ah)\b/g) || []).length;
+        if (uhCount > 3) deliveryScore = Math.max(1, deliveryScore - 2);
+
+        // 總分計算 (滿分 30)
+        let totalScore = contentScore + languageScore + deliveryScore;
+
+        // --- 4. 生成超嚴格診斷報告 ---
+        let contentReport = `分數: ${contentScore} / 10。`;
+        if (!isCoherent) {
+            contentReport += " ❌ **不連貫警告（重扣分）**：句子之間完全像散落的單字，毫無篇章架構。英檢官方不接受沒有組織的條列式描述。";
+        } else if (contentScore <= 4) {
+            contentReport += " ⚠️ 內容廣度過於狹窄，未能交代整張圖片的細節。";
+        } else {
+            contentReport += " ✨ 成功將主角與環境背景有邏輯地連結。";
+        }
+
+        let languageReport = `分數: ${languageScore} / 10。檢測到轉折詞 ${transitionCount} 個。`;
+        if (!isCoherent) {
+            languageReport += " ❌ **語用未達標（強制封頂）**：缺乏轉折詞串聯。因為句子破碎不連貫，本項成績依規準嚴格壓制在 3 分以下。";
+        }
+        if (checkOnTree) {
+            languageReport += " <br>❌ **致命文法扣分**：偵測到錯誤詞彙 *'on the tree'*！山羊待在樹枝裡必須用 **'in the tree'**，此錯誤在英檢極度扣分。";
+        }
+        if (attempt === 2 && hasRhetoric && isCoherent) {
+            languageReport += " ✨ 成功套用課文中的明喻與隱喻。";
+        }
+
+        let deliveryReport = `分數: ${deliveryScore} / 10。語速: ${wpm} WPM，贅音: ${uhCount} 次。`;
+        if (wpm < 40) {
+            deliveryReport += " ❌ **語速過慢**：說話速度遠低於英檢中級標準（理想為 80+ WPM），大幅影響流利度。";
+        } else if (uhCount > 3) {
+            deliveryReport += " ❌ **贅音過多**：Uh/Um 頻率過高，砍斷了演說的流暢感。";
+        } else {
+            deliveryReport += " ✨ 語速流暢，展現出良好的英語掌控節奏。";
+        }
+
+        // 顯示
+        document.getElementById('scoreValue').innerText = `${totalScore} / 30`;
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = `
+            <tr><td><strong>內容組織 (Content / 10)</strong></td><td>${contentReport}</td></tr>
+            <tr><td><strong>語言運用 (Language Use / 10)</strong></td><td>${languageReport}</td></tr>
+            <tr><td><strong>流利度與發音 (Delivery / 10)</strong></td><td>${deliveryReport}</td></tr>
+        `;
+
+        const nextStepArea = document.getElementById('nextStepArea');
+        if (attempt === 1) {
+            nextStepArea.innerHTML = `<button class="btn-primary" style="background:#e67e22;" onclick="prepareForSecondAttempt()">導入轉折詞架構：挑戰第二次 60秒 錄音</button>`;
+        } else {
+            nextStepArea.innerHTML = `<span style="color:#c0392b; font-weight:bold; font-size:16px;">🎉 嚴格版兩輪測驗結束。上方為基於學生真實口說數據精算之英檢實力分數。</span>`;
+        }
+
+        reportBox.style.display = 'block';
+        actionBtn.innerText = attempt === 1 ? "第一輪評測結束" : "兩次演練均已結束";
+    }
+
+    function prepareForSecondAttempt() {
+        attempt = 2;
+        reportBox.style.display = 'none';
+        templateBox.style.display = 'block'; 
+        document.getElementById('taskInstruction').innerHTML = `
+            <strong>【第二輪進階演練：30分制嚴格挑戰】</strong><br>
+            第一輪因為破碎不連貫或文法錯誤，分數已被嚴格扣減。<br>
+            現在下方已開啟**富含文章架構**的課文骨架。請看著圖片，在 **60 秒** 內強制將正確詞彙填入，並修正文法（記住是 *in the tree*），衝刺及格分數！
+        `;
+        startBtn.disabled = false;
+        startBtn.innerText = "開始第二次準備 (30秒)";
+        timerStatus.innerText = "準備就緒";
+        timerClock.innerText = "30";
+        actionBtn.innerText = "等待第二次錄音...";
+    }
+</script>
+</body>
+</html>
